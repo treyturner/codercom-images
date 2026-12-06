@@ -6,6 +6,7 @@ exec /usr/bin/xpra start :100 \
   --systemd-run=no \
   --start-via-proxy=no \
   --xvfb=Xvfb \
+  --dpi=96 \
   --bind-tcp=127.0.0.1:14500 \
   --html=on \
   --exit-with-client=no \
