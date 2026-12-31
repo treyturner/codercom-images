@@ -102,11 +102,26 @@ runs:
 
     - name: Build image
       id: build
-      uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a  # v7.3.0
+      uses: treyturner/gha/actions/container-load@2aa5e1b499c23c066be505d4cd834d21d51a6a56
       with:
-        context: .
         file: ${{ inputs.dockerfile }}
         build-args: ${{ inputs.build-args }}
-        push: false
-        load: true        
         tags: ${{ steps.compute.outputs.refs }}
+
+    - name: Run the installed browser as coder
+      if: inputs.dockerfile != 'Dockerfile.base'
+      shell: bash
+      env:
+        IMAGE: ${{ steps.compute.outputs.primary-ref }}
+        FILE: ${{ inputs.dockerfile }}
+      run: |
+        docker run --rm --network none --entrypoint bash "$IMAGE" -euc '
+          test "$(id -un)" = coder
+          chrome=$(cat /tmp/chrome_binary_path)
+          "$chrome" --version
+          if [[ $1 == Dockerfile.webdev ]]; then
+            firefox=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name firefox -print -quit)
+            "$firefox" --version
+            test -n "$(find "$PLAYWRIGHT_BROWSERS_PATH" -name pw_run.sh -print -quit)"
+          fi
+        ' -- "$FILE"
