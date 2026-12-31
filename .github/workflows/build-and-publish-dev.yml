@@ -156,11 +156,14 @@ jobs:
           image: ${{ steps.build-base.outputs.primary-ref }}
 
       - name: Publish base
+        id: publish-base
         if: needs.detect-changes.outputs.base == 'true'
         uses: ./.github/actions/publish
         with:
           forgejo-registry-token: ${{ secrets.FORGEJO_REGISTRY_TOKEN }}
           github-token: ${{ github.token }}
+          candidate-ref: ${{ steps.build-base.outputs.primary-ref }}
+          imageid: ${{ steps.build-base.outputs.imageid }}
           refs: ${{ steps.build-base.outputs.refs }}
 
       - name: Build Playwright
@@ -171,7 +174,7 @@ jobs:
           dockerfile: Dockerfile.playwright
           build-args: |
             PLAYWRIGHT_VERSION=${{ needs.resolve-playwright-version.outputs.version }}
-            BASE_TAG=${{ needs.detect-changes.outputs.base == 'true' && 'ubuntu-dev' || 'ubuntu' }}
+            BASE_REF=${{ needs.detect-changes.outputs.base == 'true' && format('ghcr.io/treyturner/codercom-base@{0}', steps.publish-base.outputs.digest) || 'ghcr.io/treyturner/codercom-base:ubuntu' }}
           label: ${{ format('{0}-dev', needs.resolve-playwright-version.outputs.version) }}
           repos: |
             ghcr.io/treyturner/codercom-playwright
@@ -179,11 +182,14 @@ jobs:
           upstream-ref: ${{ env.UPSTREAM_REF }}
 
       - name: Publish Playwright
+        id: publish-playwright
         if: needs.detect-changes.outputs.playwright == 'true'
         uses: ./.github/actions/publish
         with:
           forgejo-registry-token: ${{ secrets.FORGEJO_REGISTRY_TOKEN }}
           github-token: ${{ github.token }}
+          candidate-ref: ${{ steps.build-playwright.outputs.primary-ref }}
+          imageid: ${{ steps.build-playwright.outputs.imageid }}
           refs: ${{ steps.build-playwright.outputs.refs }}
 
       - name: Build webdev
@@ -194,7 +200,7 @@ jobs:
           dockerfile: Dockerfile.webdev
           build-args: |
             PLAYWRIGHT_VERSION=${{ needs.resolve-playwright-version.outputs.version }}
-            BASE_TAG=${{ needs.detect-changes.outputs.playwright == 'true' && format('ubuntu-{0}-dev', needs.resolve-playwright-version.outputs.version) || format('ubuntu-{0}', needs.resolve-playwright-version.outputs.version) }}
+            BASE_REF=${{ needs.detect-changes.outputs.playwright == 'true' && format('ghcr.io/treyturner/codercom-playwright@{0}', steps.publish-playwright.outputs.digest) || format('ghcr.io/treyturner/codercom-playwright:ubuntu-{0}', needs.resolve-playwright-version.outputs.version) }}
           label: ${{ format('{0}-dev', needs.resolve-playwright-version.outputs.version) }}
           repos: |
             ghcr.io/treyturner/codercom-webdev
@@ -202,9 +208,12 @@ jobs:
           upstream-ref: ${{ env.UPSTREAM_REF }}
 
       - name: Publish webdev
+        id: publish-webdev
         if: needs.detect-changes.outputs.webdev == 'true'
         uses: ./.github/actions/publish
         with:
           forgejo-registry-token: ${{ secrets.FORGEJO_REGISTRY_TOKEN }}
           github-token: ${{ github.token }}
+          candidate-ref: ${{ steps.build-webdev.outputs.primary-ref }}
+          imageid: ${{ steps.build-webdev.outputs.imageid }}
           refs: ${{ steps.build-webdev.outputs.refs }}
